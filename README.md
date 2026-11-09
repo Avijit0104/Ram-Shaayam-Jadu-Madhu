@@ -42,14 +42,16 @@ Friends who arrive after the game has started can still join with the same code.
 
 ## Tech
 
-[Node.js](https://nodejs.org) · [Express](https://expressjs.com) · [Socket.IO](https://socket.io), with a plain HTML/CSS/JavaScript frontend and no build step. Hosted on [Render](https://render.com).
+[Node.js](https://nodejs.org) · [Express](https://expressjs.com) · WebSockets ([ws](https://github.com/websockets/ws)), with a plain HTML/CSS/JavaScript frontend and no build step. Runs on [Cloudflare Workers](https://workers.cloudflare.com) (free plan) and on [Render](https://render.com).
 
 ```
-server.js          Express + Socket.IO server
+server.js          Node server: Express + WebSockets
+worker.mjs         The same server for Cloudflare Workers (a Durable Object)
+src/hub.js         Connection logic shared by both servers
 src/game.js        Card rules: deal, pass, win check
 src/rooms.js       Rooms, lobby, rounds, what each player is allowed to see
 src/bots.js        Bot players
-public/            The game screens (index.html, client.js, style.css)
+public/            The game screens (index.html, client.js, net.js, style.css)
 test/              Tests
 ```
 
