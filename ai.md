@@ -58,3 +58,5 @@ npx wrangler@4 dev   # run the Cloudflare Worker version locally
 ## Sensible next steps
 
 Nothing outstanding. If extending: new client state → `viewFor`; new timing rule → `rooms.js` (injectable `now`/`rng` for tests) + a test; keep both server entry points working.
+
+- **Friend's Night hub hooks (2026-12-12):** `/live` returns `{"rooms":n,"players":m}` (people connected; bots excluded) with `Access-Control-Allow-Origin: *`, cached 15 s per Worker instance; the hub shows "🔥 N people playing now". On load the client reads `#name=…` (set by the hub, never sent to a server) into its saved-name key, then removes it from the address bar. Keep both in Node and Cloudflare entry points.
