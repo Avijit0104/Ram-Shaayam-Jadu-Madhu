@@ -17,6 +17,15 @@ const MAX_MESSAGE = 4096;
 const app = express();
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/healthz', (req, res) => res.send('ok'));
+// how many rooms and people are playing right now (read by the Friend's Night hub, from any site)
+app.get('/live', (req, res) => {
+  let rooms = 0, players = 0;
+  for (const room of store.rooms.values()) {
+    const online = room.players.filter((p) => !p.bot && p.connected).length;
+    if (online) { rooms++; players += online; }
+  }
+  res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }).json({ rooms, players });
+});
 
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MESSAGE });

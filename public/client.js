@@ -16,6 +16,17 @@
     return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
   }
 
+  // The Friend's Night hub passes the player's name as #name=… (the part after # never reaches a server).
+  // Remember it as this game's saved name, then tidy the address bar.
+  (function nameFromHub() {
+    const m = /(?:^#|&)name=([^&]*)/.exec(location.hash);
+    if (!m) return;
+    let name = '';
+    try { name = decodeURIComponent(m[1]).replace(/\s+/g, ' ').trim().slice(0, 16); } catch (e) { /* bad encoding */ }
+    if (name) storageSet('rsjm-name', name);
+    history.replaceState(null, '', location.pathname + location.search);
+  })();
+
   let token = storageGet('rsjm-token');
   if (!token || !/^[a-f0-9]{32,64}$/.test(token)) {
     token = randomHex(16);

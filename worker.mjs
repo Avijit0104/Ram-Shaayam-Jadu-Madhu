@@ -22,10 +22,22 @@ const MAX_MESSAGE = 4096;
 const STALE_MS = 150_000;
 const SWEEP_EVERY_MS = 10 * 60_000;
 
+// /live: how many rooms and people are playing right now, for the Friend's Night hub's cards (any site may
+// read it). Kept for 15 s per Worker instance so the hub's once-a-minute checks rarely wake the game object.
+const LIVE_HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
+let liveCache = { at: 0, body: null };
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/healthz') return new Response('ok', { headers: { 'Cache-Control': 'no-store' } });
+    if (pathname === '/live') {
+      if (!liveCache.body || Date.now() - liveCache.at > 15_000) {
+        const stub = env.GAME.get(env.GAME.idFromName('rsjm'), { locationHint: 'apac' });
+        liveCache = { at: Date.now(), body: await (await stub.fetch(new Request(new URL('/live', request.url)))).text() };
+      }
+      return new Response(liveCache.body, { headers: LIVE_HEADERS });
+    }
     if (pathname === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
       // One object runs every room. It's created near the first player (asia-pacific hint) and stays there.
@@ -35,6 +47,16 @@ export default {
     return new Response('Not found', { status: 404 }); // files in public/ are served before this runs
   },
 };
+
+// Rooms with at least one person connected, and how many people are connected (bots don't count).
+function liveCounts(store) {
+  let rooms = 0, players = 0;
+  for (const room of store.rooms.values()) {
+    const online = room.players.filter((p) => !p.bot && p.connected).length;
+    if (online) { rooms++; players += online; }
+  }
+  return { rooms, players };
+}
 
 export class Game extends DurableObject {
   constructor(ctx, env) {
@@ -82,6 +104,10 @@ export class Game extends DurableObject {
   // ---------- connections ----------
 
   async fetch(request) {
+    if (new URL(request.url).pathname === '/live') {
+      this.reap();
+      return Response.json(liveCounts(this.store));
+    }
     const token = new URL(request.url).searchParams.get('token');
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
