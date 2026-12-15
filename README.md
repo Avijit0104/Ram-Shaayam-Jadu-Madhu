@@ -31,6 +31,7 @@ Friends who arrive after the game has started can still join with the same code.
 ## Features
 
 - Rooms with a 4-letter code and a shareable invite link.
+- The host can tap **🌍 Let anyone join** in the lobby to list the waiting room on the Friends Night hub (off unless the host turns it on).
 - Each player's phone shows only their own cards. The server never sends anyone else's cards until the round ends.
 - If your phone sleeps or you switch apps, you get your seat back automatically.
 - Your phone vibrates when it's your turn, and the screen stays on during a game.

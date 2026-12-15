@@ -333,3 +333,89 @@ test('views mark bots and never include their hands mid-round', () => {
   assert.equal(view.players.filter((p) => p.bot).length, 3);
   assert.equal(view.round.revealedHands, null);
 });
+
+// ---- "Let anyone join" (open rooms listed on the Friend's Night hub via /live) ----
+
+test('open: off by default, only the host can switch it, everyone sees it', () => {
+  const { store, room } = roomWith(2);
+  assert.equal(room.open, false);
+  assert.equal(store.viewFor(room, room.players[1].id).open, false);
+  assert.throws(() => store.setOpen(tok(2), true), /Only the host/);
+  assert.equal(room.open, false);
+  store.setOpen(tok(1), true);
+  assert.equal(room.open, true);
+  assert.equal(store.viewFor(room, room.players[1].id).open, true);
+  store.setOpen(tok(1), 'yes'); // only a real true turns it on
+  assert.equal(room.open, false);
+});
+
+test('open: a new host inherits the switch as it was', () => {
+  const { store, room } = roomWith(3);
+  store.setOpen(tok(1), true);
+  store.leave(tok(1));
+  assert.equal(room.hostId, room.players[0].id);
+  assert.equal(room.open, true);
+  store.setOpen(tok(2), false);
+  assert.equal(room.open, false);
+});
+
+test('openRooms lists only open lobbies with a free seat and someone online', () => {
+  const clock = { t: 1000 };
+  const store = new RoomStore({ now: () => clock.t });
+  const a = store.createRoom(tok(1), '  <b>Riya</b> ');
+  store.joinRoom(tok(2), a.code, 'Sam');
+  clock.t++;
+  const b = store.createRoom(tok(3), 'Babu');
+  clock.t++;
+  const closed = store.createRoom(tok(4), 'Closed');
+  assert.deepEqual(store.openRooms(), []);
+
+  store.setOpen(tok(1), true);
+  store.setOpen(tok(3), true);
+  assert.deepEqual(store.openRooms(), [
+    { room: b.code, host: 'Babu', players: 1, max: 6 },
+    { room: a.code, host: 'bRiya/b', players: 2, max: 6 },
+  ]);
+  assert.ok(!store.openRooms().some((r) => r.room === closed.code));
+
+  // nobody connected
+  store.setConnected(tok(3), false);
+  assert.deepEqual(store.openRooms().map((r) => r.room), [a.code]);
+  store.setConnected(tok(3), true);
+
+  // game started: no longer listed; back in the lobby: listed again (flag kept)
+  store.startGame(tok(3));
+  assert.deepEqual(store.openRooms().map((r) => r.room), [a.code]);
+  assert.throws(() => store.setOpen(tok(3), false), /only change this in the lobby/);
+  store.toLobby(tok(3));
+  assert.equal(store.openRooms().length, 2);
+  assert.equal(store.openRooms()[0].players, 1); // bots are gone and never counted
+
+  // full room
+  for (let i = 10; i < 14; i++) store.joinRoom(tok(i), a.code, `P${i}`);
+  assert.equal(a.players.length, 6);
+  assert.deepEqual(store.openRooms().map((r) => r.room), [b.code]);
+});
+
+test('openRooms lists at most 8, newest first', () => {
+  const clock = { t: 1000 };
+  const store = new RoomStore({ now: () => clock.t });
+  const codes = [];
+  for (let i = 1; i <= 10; i++) {
+    clock.t++;
+    codes.push(store.createRoom(tok(i), `H${i}`).code);
+    store.setOpen(tok(i), true);
+  }
+  assert.deepEqual(store.openRooms().map((r) => r.room), codes.slice(2).reverse());
+});
+
+test('hub: room:open from the host is broadcast; from anyone else it is refused', () => {
+  const { createHub } = require('../src/hub');
+  const { store, room } = roomWith(2);
+  const sent = [];
+  const hub = createHub({ store, emit: (token, event, view) => sent.push({ token, event, view }), setTimer: () => 0, clearTimer: () => {} });
+  assert.equal(hub.message(tok(2), 'room:open', { open: true }).ok, false);
+  assert.equal(room.open, false);
+  assert.deepEqual(hub.message(tok(1), 'room:open', { open: true }), { ok: true });
+  assert.deepEqual(sent.filter((m) => m.event === 'state').map((m) => [m.token, m.view.open]), [[tok(1), true], [tok(2), true]]);
+});

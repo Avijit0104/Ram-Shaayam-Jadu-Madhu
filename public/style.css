@@ -300,6 +300,34 @@ label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--muted
   white-space: nowrap;
 }
 .tag.host { background: rgba(245, 196, 81, 0.18); color: var(--gold); }
+.tag.open { display: inline-block; }
+
+/* Host's "Let anyone join" switch in the room-code ticket (lists the room on the Friend's Night hub) */
+.open-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 0;
+  color: var(--text);
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.open-toggle input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.open-toggle > span { display: flex; flex-direction: column; line-height: 1.25; }
+.open-toggle .small { font-weight: 600; font-size: 0.78rem; }
 
 /* Avatars: a coloured disc with the first letter, or a robot for bots */
 .avatar {

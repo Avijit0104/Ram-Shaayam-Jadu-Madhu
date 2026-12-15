@@ -64,7 +64,7 @@ No build step, bundler, linter or framework. The frontend is plain HTML/CSS/JS s
 
 ### Socket events (client → server)
 
-`room:create {name}`, `room:join {code,name}`, `room:leave`, `room:kick {playerId}` (host, lobby only), `room:extraNames {names}` (host, lobby only), `game:start` (host), `game:pass {cardId}`, `game:nextRound` (host), `game:toLobby` (host), `vote:start`, `vote:cast {yes}`.
+`room:create {name}`, `room:join {code,name}`, `room:leave`, `room:kick {playerId}` (host, lobby only), `room:extraNames {names}` (host, lobby only), `room:open {open}` (host, lobby only: "Let anyone join", lists the waiting room in `/live`'s `open` array for the Friend's Night hub), `game:start` (host), `game:pass {cardId}`, `game:nextRound` (host), `game:toLobby` (host), `vote:start`, `vote:cast {yes}`.
 
 ## Deployment notes
 

@@ -22,8 +22,8 @@ const MAX_MESSAGE = 4096;
 const STALE_MS = 150_000;
 const SWEEP_EVERY_MS = 10 * 60_000;
 
-// /live: how many rooms and people are playing right now, for the Friend's Night hub's cards (any site may
-// read it). Kept for 15 s per Worker instance so the hub's once-a-minute checks rarely wake the game object.
+// /live: how many rooms and people are playing right now, plus the waiting rooms whose host chose
+// "Let anyone join" (`open`), for the Friend's Night hub's cards (any site may read it). Kept for 15 s per Worker instance so the hub's once-a-minute checks rarely wake the game object.
 const LIVE_HEADERS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
 let liveCache = { at: 0, body: null };
 
@@ -106,7 +106,7 @@ export class Game extends DurableObject {
   async fetch(request) {
     if (new URL(request.url).pathname === '/live') {
       this.reap();
-      return Response.json(liveCounts(this.store));
+      return Response.json({ ...liveCounts(this.store), open: this.store.openRooms() });
     }
     const token = new URL(request.url).searchParams.get('token');
     const pair = new WebSocketPair();

@@ -520,6 +520,12 @@
           <div class="muted small caps">Room code</div>
           <div class="code-tiles room-code" aria-label="Room code ${esc(state.code)}">${state.code.split('').map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join('')}</div>
           <button id="share" class="secondary block">📤 Share invite link</button>
+          ${host
+            ? `<label class="open-toggle" for="open-room">
+                <input type="checkbox" id="open-room" ${state.open ? 'checked' : ''} />
+                <span><b>🌍 Let anyone join</b><span class="muted small">Shows this room on Friends Night</span></span>
+              </label>`
+            : (state.open ? '<span class="tag open">🌍 Open to anyone</span>' : '')}
         </div>
         <div class="panel">
           <div class="row" style="justify-content:space-between;margin-bottom:4px">
@@ -544,6 +550,13 @@
 
     document.getElementById('leave').onclick = () => send('room:leave');
     document.getElementById('share').onclick = shareInvite;
+    const openEl = document.getElementById('open-room');
+    if (openEl) {
+      openEl.onchange = async () => {
+        // The server's next state confirms it; if it refused, put the switch back.
+        if (!(await send('room:open', { open: openEl.checked }))) render();
+      };
+    }
     bindMute();
     const startBtn = document.getElementById('start');
     if (startBtn) startBtn.onclick = () => send('game:start');

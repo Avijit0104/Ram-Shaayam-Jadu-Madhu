@@ -81,6 +81,7 @@ function createHub({ store, emit, setTimer = setTimeout, clearTimer = clearTimeo
       sendHome(kickedToken, 'The host removed you from the room');
     },
     'room:extraNames': (token, { names }) => broadcast(store.setExtraNames(token, names)),
+    'room:open': (token, { open }) => broadcast(store.setOpen(token, open)),
     'game:start': (token) => broadcast(store.startGame(token)),
     'game:pass': (token, { cardId }) => broadcast(store.pass(token, cardId)),
     'game:nextRound': (token) => broadcast(store.nextRound(token)),

@@ -26,6 +26,7 @@ const MAX_PLAYER_NAME = 16;
 const MAX_CARD_NAME = 12;
 const MAX_EXTRA_NAMES = MAX_PLAYERS - BASE_NAMES.length;
 const ROOM_IDLE_MS = 2 * 60 * 60 * 1000;
+const MAX_OPEN_LISTED = 8; // rooms listed on the Friend's Night hub at once (see openRooms)
 
 // Turn timing. Every turn has a deadline; when it passes, the server plays a card
 // for that seat (see pendingTurn / autoPass).
@@ -170,6 +171,8 @@ class RoomStore {
       voteSeq: 0,
       voteResult: null, // { id, kind, passed } of the last finished vote
       notice: null,
+      open: false, // host's "Let anyone join": list this room on the Friend's Night hub while it waits
+      createdAt: this.now(),
       lastActivity: this.now(),
     };
     this.rooms.set(room.code, room);
@@ -256,6 +259,35 @@ class RoomStore {
       .map((n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_CARD_NAME));
     this.touch(room);
     return room;
+  }
+
+  // The host's "Let anyone join" switch. Off for every new room; only listed while in the lobby
+  // (see openRooms). Kept as is when the host changes or a game starts.
+  setOpen(token, open) {
+    const { room } = this.requireHost(token);
+    if (room.phase !== 'lobby') throw new GameError('You can only change this in the lobby');
+    room.open = open === true;
+    this.touch(room);
+    return room;
+  }
+
+  // Rooms the Friend's Night hub may list (the `open` field of /live): switched open by the host,
+  // still in the lobby, with a free seat and at least one person connected. Newest first.
+  openRooms(limit = MAX_OPEN_LISTED) {
+    const list = [];
+    for (const room of this.rooms.values()) {
+      if (room.open !== true || room.phase !== 'lobby') continue;
+      const humans = this.humans(room);
+      if (humans.length >= MAX_PLAYERS || !humans.some((p) => p.connected)) continue;
+      const host = humans.find((p) => p.id === room.hostId);
+      const hostName = String((host && host.name) || '')
+        .replace(/[<>\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_PLAYER_NAME).trim();
+      list.push({ room: room.code, host: hostName || 'Host', players: humans.length, max: MAX_PLAYERS, at: room.createdAt || 0 });
+    }
+    return list
+      .sort((a, b) => b.at - a.at)
+      .slice(0, limit)
+      .map(({ at, ...entry }) => entry);
   }
 
   // Base names plus as many host-chosen names as there are players beyond 4.
@@ -541,6 +573,7 @@ class RoomStore {
       serverNow: this.now(),
       roundNumber: room.roundNumber,
       notice: room.notice,
+      open: room.open === true,
       baseNames: BASE_NAMES,
       extraNames: room.extraNames,
       neededExtraNames: Math.max(0, room.players.length - BASE_NAMES.length),
