@@ -2,7 +2,7 @@
 
 // Server-side bot players that fill empty seats up to MIN_PLAYERS.
 
-const BOT_NAMES = ['Raju', 'Pinky', 'Golu', 'Chintu', 'Munni', 'Bablu'];
+const BOT_NAMES = ['Munu', 'Suvo', 'Priyanka', 'Kanu', 'Titun', 'Vombol'];
 
 // Greedy strategy: keep the names you hold most of, pass away one of the rarest.
 // The locked (just received) card still counts toward what's worth keeping.
